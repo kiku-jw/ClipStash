@@ -69,8 +69,7 @@ its images or preserve every reference.
 
 ### Older GitHub Releases
 
-The [GitHub release archive](https://github.com/kiku-jw/ClipStash/releases) contains an older build.
-Use the App Store link for the distributed App Store version.
+The [v0.1.0 GitHub ZIP](https://github.com/kiku-jw/ClipStash/releases/tag/v0.1.0) is a historical Apple-silicon-only build. It is ad-hoc signed, not a notarized release. If Finder says the app is damaged or incomplete, use the [Mac App Store build](https://apps.apple.com/app/clipstash-pro/id6756281955) instead of following the quarantine-removal instructions bundled with the old ZIP. To run from source, use the Xcode steps below.
 
 
 ### Build from Source
