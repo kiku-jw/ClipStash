@@ -1,14 +1,8 @@
 {
     "images": [
         {
-            "filename": "menubar_icon.pdf",
-            "idiom": "mac",
-            "scale": "1x"
-        },
-        {
-            "filename": "menubar_icon@2x.pdf",
-            "idiom": "mac",
-            "scale": "2x"
+            "filename": "menubar_icon.svg",
+            "idiom": "mac"
         }
     ],
     "info": {
