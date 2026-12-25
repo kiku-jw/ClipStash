@@ -22,7 +22,11 @@
 
 Copy a few passages while researching an article. Search the history from the menu bar, check the passages you want to keep, then export the selection as a Markdown file. Your other clips stay out of the note.
 
-Open the [browser example](https://kikuai.dev/clipstash/notes/) and select **Try an example**. Move a passage up or uncheck it to see the note change. It only uses text entered on the page. It cannot see your Mac clipboard history. Try it in [Japanese](https://kikuai.dev/clipstash/notes/ja/) or [German](https://kikuai.dev/clipstash/notes/de/).
+Open the [browser example](https://kikuai.dev/clipstash/notes/) and select **Try an example**. Move one passage up or uncheck it to see the note change. **Save .md** puts each label in a heading and each excerpt in a code block. That keeps text like `**bold**` visible exactly as copied. For a plain text file, choose **Save .txt**.
+
+The example only uses text you enter in this tab. It cannot read your Mac clipboard history. Save your note before closing the tab or changing languages.
+
+[Deutsch](https://kikuai.dev/clipstash/notes/de/) · [Français](https://kikuai.dev/clipstash/notes/fr/) · [Українська](https://kikuai.dev/clipstash/notes/uk/) · [日本語](https://kikuai.dev/clipstash/notes/ja/)
 
 The Mac app requires macOS 14 or later. History stays on this Mac. The app sandbox has no network client or server entitlement.
 
