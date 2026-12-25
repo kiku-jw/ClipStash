@@ -7,12 +7,14 @@ final class ClipboardViewModel: ObservableObject {
     @Published var items: [ClipItem] = []
     @Published var searchQuery = ""
     @Published var isLoading = false
-    @Published var hasMore = true
+    @Published var hasMore = false
+    @Published private(set) var historyLoadFailed = false
     @Published var selectedItemId: Int64?
+    @Published var selectedFilter: ClipFilter = .all
+    @Published var selectedApp: String = "all"
     @Published var error: String?
     
     private let pageSize = 50
-    private var currentOffset = 0
     private var loadGeneration: UInt64 = 0
     private var pageQuery = ""
     private var copyRequest: UInt64 = 0
@@ -36,22 +38,41 @@ final class ClipboardViewModel: ObservableObject {
     // MARK: - Loading
     
     func loadInitial() async {
+        await reloadHistory(limit: pageSize)
+    }
+
+    private func reloadHistory(limit: Int) async {
         loadGeneration &+= 1
         pageQuery = searchQuery
-        currentOffset = 0
         hasMore = true
         items = []
         error = nil
 
-        await loadPage()
+        await loadPage(limit: limit)
+    }
+
+    var canLoadOlderClips: Bool {
+        !isLoading && hasMore && searchQuery == pageQuery
     }
 
     func loadMore() async {
-        guard !isLoading, hasMore, searchQuery == pageQuery else { return }
-        await loadPage()
+        guard canLoadOlderClips else { return }
+        loadGeneration &+= 1
+        let generation = loadGeneration
+        let app = selectedApp
+        let filter = selectedFilter
+        let previousCount = filteredItems.count
+        // A page with no matches leaves the last visible row on screen, so it won't appear again.
+        repeat {
+            let offset = items.count
+            await loadPage(limit: pageSize)
+            guard generation == loadGeneration, searchQuery == pageQuery,
+                  selectedApp == app, selectedFilter == filter,
+                  error == nil, items.count > offset else { return }
+        } while hasMore && filteredItems.count == previousCount
     }
 
-    private func loadPage() async {
+    private func loadPage(limit: Int) async {
         let generation = loadGeneration
         let query = pageQuery
         isLoading = true
@@ -60,19 +81,27 @@ final class ClipboardViewModel: ObservableObject {
         }
 
         do {
+            if historyLoadFailed {
+                try await storage.open()
+                guard generation == loadGeneration, query == searchQuery else { return }
+            }
             let newItems: [ClipItem]
             if query.isEmpty {
-                newItems = try await storage.fetchItems(limit: pageSize, offset: currentOffset)
+                newItems = try await storage.fetchItems(limit: limit, offset: items.count)
             } else {
-                newItems = try await storage.search(query: query, limit: pageSize, offset: currentOffset)
+                newItems = try await storage.search(query: query, limit: limit, offset: items.count)
             }
             guard generation == loadGeneration, query == searchQuery else { return }
+            if historyLoadFailed {
+                historyLoadFailed = false
+                error = nil
+            }
             items.append(contentsOf: newItems)
-            currentOffset += newItems.count
-            hasMore = newItems.count >= pageSize
+            hasMore = newItems.count >= limit
         } catch {
             guard generation == loadGeneration, query == searchQuery else { return }
-            self.error = error.localizedDescription
+            historyLoadFailed = true
+            self.error = "Couldn’t load clipboard history."
         }
     }
 
@@ -131,9 +160,16 @@ final class ClipboardViewModel: ObservableObject {
     }
 
     func deleteItem(_ item: ClipItem) async {
+        let generation = loadGeneration
+        let wasLoading = isLoading
         do {
             try await storage.delete(id: item.id)
-            items.removeAll { $0.id == item.id }
+            if wasLoading || isLoading || generation != loadGeneration {
+                // An overlapping read may have used the pre-delete offset against the updated store.
+                await reloadHistory(limit: max(pageSize, items.count))
+            } else {
+                items.removeAll { $0.id == item.id }
+            }
         } catch {
             self.error = error.localizedDescription
         }
@@ -163,52 +199,63 @@ final class ClipboardViewModel: ObservableObject {
     
     // MARK: - Keyboard Navigation
     
+    var filteredItems: [ClipItem] {
+        var result = items
+
+        // Filter by type
+        switch selectedFilter {
+        case .all: break
+        case .text:
+            result = result.filter { $0.type == .text }
+        case .images:
+            result = result.filter { $0.type == .image }
+        }
+
+        // Filter by app
+        if selectedApp != "all" {
+            result = result.filter { $0.sourceBundleId == selectedApp }
+        }
+
+        return result
+    }
+
+    // The text field changes before the debounced results arrive.
+    private var keyboardItems: [ClipItem] {
+        searchQuery == pageQuery ? filteredItems : []
+    }
+
     func selectPrevious() {
-        guard !items.isEmpty else { return }
-        
-        if let currentId = selectedItemId,
-           let currentIndex = items.firstIndex(where: { $0.id == currentId }),
-           currentIndex > 0 {
-            selectedItemId = items[currentIndex - 1].id
-        } else {
-            selectedItemId = items.first?.id
+        let visible = keyboardItems
+        guard let index = visible.firstIndex(where: { $0.id == selectedItemId }), index > 0 else {
+            selectedItemId = visible.first?.id
+            return
         }
+        selectedItemId = visible[index - 1].id
     }
-    
+
     func selectNext() {
-        guard !items.isEmpty else { return }
-        
-        if let currentId = selectedItemId,
-           let currentIndex = items.firstIndex(where: { $0.id == currentId }),
-           currentIndex < items.count - 1 {
-            selectedItemId = items[currentIndex + 1].id
-        } else {
-            selectedItemId = items.first?.id
+        let visible = keyboardItems
+        guard let index = visible.firstIndex(where: { $0.id == selectedItemId }),
+              index < visible.count - 1 else {
+            selectedItemId = visible.first?.id
+            return
         }
+        selectedItemId = visible[index + 1].id
     }
-    
+
     func copySelected() {
-        if let selectedId = selectedItemId,
-           let item = items.first(where: { $0.id == selectedId }) {
-            copyToClipboard(item)
-        }
+        if let selectedItem { copyToClipboard(selectedItem) }
     }
-    
+
     func deleteSelected() async {
-        if let selectedId = selectedItemId,
-           let item = items.first(where: { $0.id == selectedId }) {
-            await deleteItem(item)
-        }
+        if let selectedItem { await deleteItem(selectedItem) }
     }
-    
+
     func togglePinnedSelected() async {
-        if let selectedId = selectedItemId,
-           let item = items.first(where: { $0.id == selectedId }) {
-            await togglePinned(item)
-        }
+        if let selectedItem { await togglePinned(selectedItem) }
     }
-    
+
     var selectedItem: ClipItem? {
-        items.first { $0.id == selectedItemId }
+        keyboardItems.first { $0.id == selectedItemId }
     }
 }

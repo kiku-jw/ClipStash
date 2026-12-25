@@ -83,21 +83,10 @@ struct ClipItemRow: View {
     private var thumbnailView: some View {
         switch item.type {
         case .text:
-            // Text icon with accent
-            ZStack {
-                RoundedRectangle(cornerRadius: 6)
-                    .fill(
-                        LinearGradient(
-                            colors: [Color.blue.opacity(0.2), Color.blue.opacity(0.1)],
-                            startPoint: .topLeading,
-                            endPoint: .bottomTrailing
-                        )
-                    )
-                Image(systemName: "doc.text.fill")
-                    .font(.system(size: 18))
-                    .foregroundColor(.blue)
-            }
-            
+            Image(systemName: "doc.text.fill")
+                .font(.system(size: 18))
+                .foregroundStyle(.secondary)
+
         case .image:
             // Image thumbnail
             if let image = thumbnailImage {
@@ -108,19 +97,9 @@ struct ClipItemRow: View {
                     .clipped()
                     .cornerRadius(6)
             } else {
-                ZStack {
-                    RoundedRectangle(cornerRadius: 6)
-                        .fill(
-                            LinearGradient(
-                                colors: [Color.purple.opacity(0.2), Color.purple.opacity(0.1)],
-                                startPoint: .topLeading,
-                                endPoint: .bottomTrailing
-                            )
-                        )
-                    Image(systemName: "photo.fill")
-                        .font(.system(size: 18))
-                        .foregroundColor(.purple)
-                }
+                Image(systemName: "photo.fill")
+                    .font(.system(size: 18))
+                    .foregroundStyle(.secondary)
             }
         }
     }

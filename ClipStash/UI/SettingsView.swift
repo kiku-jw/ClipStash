@@ -96,7 +96,7 @@ struct SettingsView: View {
                 
                 HStack {
                     Image(systemName: "info.circle")
-                        .foregroundColor(.blue)
+                        .foregroundStyle(Color.accentColor)
                     Text("Move app to /Applications for Launch at Login to work reliably.")
                         .font(.caption)
                         .foregroundColor(.secondary)
@@ -116,7 +116,7 @@ struct SettingsView: View {
                     VStack(alignment: .leading, spacing: 12) {
                         HStack {
                             Image(systemName: "doc.text")
-                                .foregroundColor(.blue)
+                                .foregroundStyle(Color.accentColor)
                                 .frame(width: 20)
                             Text("Text")
                             Spacer()
@@ -130,7 +130,7 @@ struct SettingsView: View {
                         Toggle(isOn: $settings.saveImages) {
                             HStack {
                                 Image(systemName: "photo")
-                                    .foregroundColor(.purple)
+                                    .foregroundStyle(.secondary)
                                     .frame(width: 20)
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text("Images")
@@ -185,7 +185,7 @@ struct SettingsView: View {
                             Spacer()
                             Text("\(settings.historyLimit)")
                                 .font(.headline)
-                                .foregroundColor(.blue)
+                                .foregroundStyle(Color.accentColor)
                         }
                         
                         Slider(value: Binding(
@@ -211,12 +211,12 @@ struct SettingsView: View {
                         VStack(alignment: .leading, spacing: 8) {
                             HStack {
                                 Image(systemName: "doc.text")
-                                    .foregroundColor(.blue)
+                                    .foregroundStyle(Color.accentColor)
                                 Text("Text")
                                 Spacer()
                                 Text(Formatters.formatBytes(settings.textMaxBytes))
                                     .font(.headline)
-                                    .foregroundColor(.blue)
+                                    .foregroundStyle(Color.accentColor)
                             }
                             
                             Slider(value: Binding(
@@ -230,12 +230,12 @@ struct SettingsView: View {
                         VStack(alignment: .leading, spacing: 8) {
                             HStack {
                                 Image(systemName: "photo")
-                                    .foregroundColor(.purple)
+                                    .foregroundStyle(.secondary)
                                 Text("Image")
                                 Spacer()
                                 Text(Formatters.formatBytes(settings.imageMaxBytes))
                                     .font(.headline)
-                                    .foregroundColor(.purple)
+                                    .foregroundStyle(.secondary)
                             }
                             
                             Slider(value: Binding(
@@ -301,7 +301,7 @@ struct SettingsView: View {
                                 }
                             } label: {
                                 Image(systemName: "plus.circle.fill")
-                                    .foregroundColor(.blue)
+                                    .foregroundStyle(Color.accentColor)
                             }
                             .buttonStyle(.plain)
                             .disabled(newBundleId.isEmpty)
@@ -310,7 +310,7 @@ struct SettingsView: View {
                                 selectAppFromFinder()
                             } label: {
                                 Image(systemName: "folder")
-                                    .foregroundColor(.blue)
+                                    .foregroundStyle(Color.accentColor)
                             }
                             .buttonStyle(.plain)
                             .help("Choose app from Finder")
@@ -781,28 +781,33 @@ struct StatusRow: View {
 // MARK: - About Tab
 
 extension SettingsView {
+    private var displayName: String {
+        let bundle = Bundle.main
+        return (bundle.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String)
+            ?? (bundle.object(forInfoDictionaryKey: "CFBundleName") as? String)
+            ?? ProcessInfo.processInfo.processName
+    }
+
     private var aboutTab: some View {
         VStack(spacing: 16) {
             Spacer()
             
-            // App Icon
-            Image(systemName: "doc.on.clipboard.fill")
-                .font(.system(size: 56))
-                .foregroundStyle(
-                    LinearGradient(
-                        colors: [.blue, .purple],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    )
-                )
-            
-            Text("ClipStash")
+            Image(nsImage: NSApplication.shared.applicationIconImage)
+                .resizable()
+                .scaledToFit()
+                .frame(width: 80, height: 80)
+                .accessibilityHidden(true)
+
+            Text(displayName)
                 .font(.title.bold())
-            
-            Text("Version 1.0")
-                .font(.caption)
-                .foregroundColor(.secondary)
-            
+
+            if let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String,
+               !version.isEmpty {
+                Text("Version \(version)")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+
             VStack(spacing: 8) {
                 Button {
                     if let url = URL(string: "https://kikuai.dev") {
@@ -816,7 +821,7 @@ extension SettingsView {
                     }
                 }
                 .buttonStyle(.plain)
-                .foregroundColor(.blue)
+                .foregroundStyle(Color.accentColor)
                 
                 Button {
                     if let url = URL(string: "https://github.com/KikuAI-Lab/ClipStash") {

@@ -672,7 +672,13 @@ actor StorageManager {
     private func fetchRows(_ stmt: OpaquePointer?) throws -> [ClipItem] {
         var items: [ClipItem] = []
         
-        while sqlite3_step(stmt) == SQLITE_ROW {
+        while true {
+            switch sqlite3_step(stmt) {
+            case SQLITE_ROW: break
+            case SQLITE_DONE: return items
+            default: throw StorageError.executeFailed(errorMessage)
+            }
+
             let id = sqlite3_column_int64(stmt, 0)
             let createdAt = sqlite3_column_int64(stmt, 1)
             let type = String(cString: sqlite3_column_text(stmt, 2))
@@ -719,8 +725,6 @@ actor StorageManager {
             
             items.append(item)
         }
-        
-        return items
     }
     
     private var errorMessage: String {

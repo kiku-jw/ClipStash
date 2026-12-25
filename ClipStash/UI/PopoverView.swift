@@ -15,33 +15,11 @@ struct PopoverView: View {
     
     @State private var showClearConfirmation = false
     @State private var hoveredItemId: Int64?
-    @State private var selectedFilter: ClipFilter = .all
-    @State private var selectedApp: String = "all"
     @State private var availableApps: [String] = []
     @State private var searchTask: Task<Void, Never>?
     @State private var exportSelection: Set<Int64>?
     @State private var isExportingSelection = false
     @FocusState private var isSearchFocused: Bool
-    
-    private var filteredItems: [ClipItem] {
-        var items = viewModel.items
-        
-        // Filter by type
-        switch selectedFilter {
-        case .all: break
-        case .text:
-            items = items.filter { $0.type == .text }
-        case .images:
-            items = items.filter { $0.type == .image }
-        }
-        
-        // Filter by app
-        if selectedApp != "all" {
-            items = items.filter { $0.sourceBundleId == selectedApp }
-        }
-        
-        return items
-    }
     
     var body: some View {
         VStack(spacing: 0) {
@@ -51,7 +29,7 @@ struct PopoverView: View {
             Divider()
             
             // Items list
-            if filteredItems.isEmpty && !viewModel.isLoading {
+            if viewModel.filteredItems.isEmpty && !viewModel.isLoading {
                 emptyState
             } else {
                 itemsList
@@ -98,14 +76,13 @@ struct PopoverView: View {
             }
             if !viewModel.searchQuery.isEmpty {
                 viewModel.searchQuery = ""
-                triggerSearch()
                 return .handled
             }
             return .ignored
         }
         .onKeyPress(.delete) {
-            guard exportSelection == nil else { return .ignored }
-            Task { await viewModel.deleteSelected() }
+            guard exportSelection == nil, !isSearchFocused, let item = viewModel.selectedItem else { return .ignored }
+            Task { await viewModel.deleteItem(item) }
             return .handled
         }
         .alert("Clear History", isPresented: $showClearConfirmation) {
@@ -198,13 +175,13 @@ struct PopoverView: View {
                 if !viewModel.searchQuery.isEmpty {
                     Button {
                         viewModel.searchQuery = ""
-                        triggerSearch()
                     } label: {
                         Image(systemName: "xmark.circle.fill")
                             .font(.system(size: 12))
                             .foregroundColor(.secondary)
                     }
                     .buttonStyle(.plain)
+                    .accessibilityLabel("Clear search")
                 }
             }
             .padding(.horizontal, 10)
@@ -216,11 +193,12 @@ struct PopoverView: View {
             // Filter row
             HStack(spacing: 8) {
                 // Type filter
-                Picker("", selection: $selectedFilter) {
+                Picker("Clip type", selection: $viewModel.selectedFilter) {
                     ForEach(ClipFilter.allCases, id: \.self) { filter in
                         Text(filter.rawValue).tag(filter)
                     }
                 }
+                .labelsHidden()
                 .pickerStyle(.segmented)
                 .frame(width: 140)
                 .disabled(exportSelection != nil)
@@ -228,13 +206,13 @@ struct PopoverView: View {
                 // App filter
                 Menu {
                     Button("All Apps") {
-                        selectedApp = "all"
+                        viewModel.selectedApp = "all"
                     }
                     if !availableApps.isEmpty {
                         Divider()
                         ForEach(availableApps, id: \.self) { app in
                             Button(appDisplayName(for: app)) {
-                                selectedApp = app
+                                viewModel.selectedApp = app
                             }
                         }
                     }
@@ -242,13 +220,13 @@ struct PopoverView: View {
                     HStack(spacing: 4) {
                         Image(systemName: "app.badge")
                             .font(.system(size: 10))
-                        Text(selectedApp == "all" ? "Apps" : appDisplayName(for: selectedApp))
+                        Text(viewModel.selectedApp == "all" ? "Apps" : appDisplayName(for: viewModel.selectedApp))
                             .font(.system(size: 11))
                             .lineLimit(1)
                     }
                     .padding(.horizontal, 8)
                     .padding(.vertical, 4)
-                    .background(selectedApp != "all" ? Color.blue.opacity(0.15) : Color(NSColor.controlBackgroundColor))
+                    .background(viewModel.selectedApp != "all" ? Color.accentColor.opacity(0.15) : Color(NSColor.controlBackgroundColor))
                     .cornerRadius(6)
                 }
                 .buttonStyle(.plain)
@@ -265,7 +243,7 @@ struct PopoverView: View {
                 .accessibilityLabel("Select Clips for Export")
                 .help("Select clips for export")
                 .buttonStyle(.plain)
-                .disabled(exportSelection != nil || filteredItems.isEmpty || viewModel.isLoading)
+                .disabled(exportSelection != nil || viewModel.filteredItems.isEmpty || viewModel.isLoading)
                 
                 // Clear button
                 Button {
@@ -297,16 +275,10 @@ struct PopoverView: View {
     
     private var emptyState: some View {
         VStack(spacing: 12) {
-            Image(systemName: selectedFilter == .images ? "photo.on.rectangle" : "clipboard")
+            Image(systemName: !viewModel.searchQuery.isEmpty ? "magnifyingglass" : (viewModel.selectedFilter == .images ? "photo.on.rectangle" : "clipboard"))
                 .font(.system(size: 48, weight: .light))
-                .foregroundStyle(
-                    LinearGradient(
-                        colors: [.blue.opacity(0.6), .purple.opacity(0.6)],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    )
-                )
-            
+                .foregroundStyle(.secondary)
+
             VStack(spacing: 4) {
                 Text(emptyStateTitle)
                     .font(.headline)
@@ -316,18 +288,44 @@ struct PopoverView: View {
                     .font(.caption)
                     .foregroundColor(.secondary)
             }
+
+            if viewModel.canLoadOlderClips {
+                loadOlderButton
+            }
+            if !viewModel.searchQuery.isEmpty {
+                Button("Clear Search") {
+                    viewModel.searchQuery = ""
+                    isSearchFocused = true
+                }
+                .disabled(exportSelection != nil)
+            }
+            if viewModel.selectedFilter != .all || viewModel.selectedApp != "all" {
+                Button("Clear Filters") {
+                    viewModel.selectedFilter = .all
+                    viewModel.selectedApp = "all"
+                }
+                .disabled(exportSelection != nil)
+            }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
     
+    private var loadOlderButton: some View {
+        Button(viewModel.historyLoadFailed ? "Retry" : "Load Older Clips") {
+            Task { await viewModel.loadMore() }
+        }
+    }
+
     private var emptyStateTitle: String {
+        if viewModel.historyLoadFailed { return "Couldn’t load clipboard history" }
+        if viewModel.canLoadOlderClips { return "More clips available" }
         if !viewModel.searchQuery.isEmpty {
             return "No results"
         }
-        if selectedApp != "all" {
+        if viewModel.selectedApp != "all" {
             return "No items from this app"
         }
-        switch selectedFilter {
+        switch viewModel.selectedFilter {
         case .all: return "No clipboard history"
         case .text: return "No text items"
         case .images: return "No images"
@@ -335,13 +333,20 @@ struct PopoverView: View {
     }
     
     private var emptyStateSubtitle: String {
+        if viewModel.historyLoadFailed { return "Try loading your clips again" }
+        if viewModel.canLoadOlderClips {
+            return viewModel.items.isEmpty ? "Load older clips to continue" : "Check older clips or adjust the filters"
+        }
         if !viewModel.searchQuery.isEmpty {
+            if viewModel.selectedFilter != .all || viewModel.selectedApp != "all" {
+                return "Try another search or change the filters"
+            }
             return "Try a different search term"
         }
-        if selectedApp != "all" {
-            return "Copy something from \(appDisplayName(for: selectedApp))"
+        if viewModel.selectedApp != "all" {
+            return "Copy something from \(appDisplayName(for: viewModel.selectedApp))"
         }
-        switch selectedFilter {
+        switch viewModel.selectedFilter {
         case .all: return "Copied items will appear here"
         case .text: return "Copy text to see it here"
         case .images: return "Copy images to see them here"
@@ -354,14 +359,22 @@ struct PopoverView: View {
         ScrollViewReader { proxy in
             ScrollView {
                 LazyVStack(spacing: 2) {
-                    ForEach(filteredItems) { item in
+                    let visible = viewModel.filteredItems
+                    ForEach(visible) { item in
                         exportableRow(item)
                             .id(item.id)
                             .onAppear {
-                                if item.id == viewModel.items.last?.id {
+                                if item.id == visible.last?.id && !viewModel.historyLoadFailed {
                                     Task { await viewModel.loadMore() }
                                 }
                             }
+                    }
+                    if viewModel.canLoadOlderClips && viewModel.historyLoadFailed {
+                        Text("Couldn’t load older clips")
+                            .foregroundStyle(.secondary)
+                        loadOlderButton
+                    } else if viewModel.canLoadOlderClips && visible.count < viewModel.items.count {
+                        loadOlderButton
                     }
                 }
                 .padding(.horizontal, 8)
@@ -425,7 +438,7 @@ struct PopoverView: View {
 
                     if let app = item.sourceBundleId {
                         Button {
-                            selectedApp = app
+                            viewModel.selectedApp = app
                         } label: {
                             Label("Filter by \(appDisplayName(for: app))", systemImage: "line.3.horizontal.decrease.circle")
                         }
@@ -444,7 +457,7 @@ struct PopoverView: View {
     
     private func backgroundColor(for item: ClipItem) -> Color {
         if viewModel.selectedItemId == item.id {
-            return Color.blue.opacity(0.15)
+            return Color.accentColor.opacity(0.15)
         } else if hoveredItemId == item.id {
             return Color(NSColor.controlBackgroundColor).opacity(0.5)
         } else {
