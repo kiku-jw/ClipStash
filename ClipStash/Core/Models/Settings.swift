@@ -16,7 +16,6 @@ final class AppSettings: ObservableObject {
         static let saveImages = "saveImages"
         static let ignoredBundleIds = "ignoredBundleIds"
         static let launchAtLogin = "launchAtLogin"
-        static let globalHotkeyEnabled = "globalHotkeyEnabled"
         static let exportWarningShown = "exportWarningShown"
         static let ignoreConcealed = "ignoreConcealed"
         static let ignoreTransient = "ignoreTransient"
@@ -44,9 +43,6 @@ final class AppSettings: ObservableObject {
     
     /// Launch at login
     @AppStorage(Keys.launchAtLogin) var launchAtLogin: Bool = false
-    
-    /// Enable global hotkey
-    @AppStorage(Keys.globalHotkeyEnabled) var globalHotkeyEnabled: Bool = false
     
     /// Export warning already shown
     @AppStorage(Keys.exportWarningShown) var exportWarningShown: Bool = false

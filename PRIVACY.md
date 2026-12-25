@@ -36,6 +36,8 @@ contain any personal or sensitive information you copy.
 
 Clipboard data is captured by monitoring `NSPasteboard.changeCount` every 300ms while the app is running. This is a standard macOS API for clipboard access.
 
+Quick History in the source build is optional and off by default. When enabled, ClipStash registers Control–Option–Command–V with macOS. The shortcut handler receives an event for that combination. It does not record what you type in other apps. Disabling Quick History releases the shortcut.
+
 **Automatic Protections:**
 - The sensitive clipboard filters can omit content marked concealed or transient.
 - These types depend on markers from the app that copied the content.

@@ -55,6 +55,7 @@ struct ClipStashApp: App {
             } else {
                 SettingsView()
                     .environmentObject(AppSettings.shared)
+                    .environmentObject(appDelegate.historyShortcut)
             }
         }
     }

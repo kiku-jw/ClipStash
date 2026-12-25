@@ -5,6 +5,7 @@ import AppKit
 /// Settings view with detailed, organized tabs
 struct SettingsView: View {
     @EnvironmentObject var settings: AppSettings
+    @EnvironmentObject var historyShortcut: HistoryShortcut
     @State private var newBundleId = ""
     @State private var diagnostics: Diagnostics?
     @State private var showResetConfirmation = false
@@ -81,15 +82,24 @@ struct SettingsView: View {
                         
                         Divider()
                         
-                        Toggle(isOn: $settings.globalHotkeyEnabled) {
+                        Toggle(isOn: Binding(
+                            get: { historyShortcut.isEnabled },
+                            set: historyShortcut.setEnabled
+                        )) {
                             VStack(alignment: .leading, spacing: 2) {
-                                Text("Global Hotkey")
-                                    .font(.body)
-                                Text("⌘⇧V to open ClipStash from anywhere")
+                                Text("Quick History")
+                                Text(historyShortcut.unavailable
+                                     ? "⌃⌥⌘V is unavailable. Check other shortcuts and try again."
+                                     : "Press ⌃⌥⌘V in any app to search your clipboard.")
                                     .font(.caption)
-                                    .foregroundColor(.secondary)
+                                    .foregroundStyle(.secondary)
+                                    .fixedSize(horizontal: false, vertical: true)
                             }
                         }
+                        .accessibilityLabel("Quick History")
+                        .accessibilityHint(historyShortcut.unavailable
+                            ? "Shortcut unavailable. Check other shortcuts and try again."
+                            : "Use Control Option Command V to open clipboard history.")
                     }
                     .padding(8)
                 }
@@ -885,4 +895,5 @@ struct SupportButton: View {
 #Preview {
     SettingsView()
         .environmentObject(AppSettings.shared)
+        .environmentObject(HistoryShortcut(install: { _ in nil }, show: {}))
 }

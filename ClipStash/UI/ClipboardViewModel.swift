@@ -105,6 +105,10 @@ final class ClipboardViewModel: ObservableObject {
         }
     }
 
+    func availableApps() async throws -> [String] {
+        try await storage.getUniqueApps()
+    }
+
     func refresh() async {
         await loadInitial()
     }
@@ -245,6 +249,24 @@ final class ClipboardViewModel: ObservableObject {
 
     func copySelected() {
         if let selectedItem { copyToClipboard(selectedItem) }
+    }
+
+    /// Quick History can use the first match, but never a row from a previous query.
+    var quickResult: ClipItem? {
+        let visible = keyboardItems
+        return visible.first { $0.id == selectedItemId } ?? visible.first
+    }
+
+    func cancelPendingCopy() {
+        copyRequest &+= 1
+    }
+
+    func copyQuickResult(completion: @escaping (Bool) -> Void) {
+        guard let item = quickResult else {
+            completion(false)
+            return
+        }
+        copyToClipboard(item, completion: completion)
     }
 
     func deleteSelected() async {

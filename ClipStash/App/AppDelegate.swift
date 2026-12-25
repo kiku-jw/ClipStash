@@ -5,6 +5,12 @@ import ServiceManagement
 @MainActor
 class AppDelegate: NSObject, NSApplicationDelegate {
     let viewModel = ClipboardViewModel()
+    private var historyPanel: HistoryPanel?
+    lazy var historyShortcut = HistoryShortcut { [weak self] in
+        guard let self else { return }
+        if self.historyPanel == nil { self.historyPanel = HistoryPanel() }
+        self.historyPanel?.present()
+    }
     let isRunningUnitTests = NSClassFromString("XCTestCase") != nil
         || ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
     
@@ -23,6 +29,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         
         // Start clipboard monitoring
         ClipboardMonitor.shared.start()
+        historyShortcut.restore()
         
         // Setup launch at login
         updateLaunchAtLogin()
@@ -30,6 +37,8 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     
     func applicationWillTerminate(_ notification: Notification) {
         guard !isRunningUnitTests else { return }
+        historyShortcut.stop()
+        historyPanel?.dismissHistory()
         ClipboardMonitor.shared.stop()
         
         Task {

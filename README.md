@@ -87,17 +87,13 @@ open ClipStash.xcodeproj
 
 ## Usage
 
-### Keyboard Shortcuts
+### Using the keyboard
 
-| Action | Shortcut |
-|--------|----------|
-| Open history | Click menu bar icon |
-| Navigate | `↑` / `↓` |
-| Copy to clipboard | `Enter` |
-| Focus search | `⌘F` |
-| Delete item | `⌘⌫` |
-| Pin/unpin | `⌘P` |
-| View full content | Double-click |
+**In the App Store build (1.0.2)**, click the clipboard in the menu bar. Use the arrow keys to select a clip and press Return to copy it. Double-click for details, or right-click a row to pin or delete it.
+
+**In the current source build**, you can also turn on **Settings → General → Quick History**. Press `⌃⌥⌘V` (Control–Option–Command–V) while writing, type part of an earlier clip and press Return. ClipStash copies the selected result, or the first match if you haven't selected a row. You can also click a clip to copy it. Use `⌘V` to paste. Escape closes the panel without copying.
+
+Quick History starts off. If another app has reserved the shortcut, the switch stays off and you can try again after freeing it. The old Global Hotkey setting doesn't activate this shortcut. In the history view, use `⌘F` to focus the search field and `⌘P` to pin or unpin the selected clip.
 
 ### Export Files for Later Use
 

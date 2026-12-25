@@ -20,6 +20,8 @@ struct PopoverView: View {
     @State private var exportSelection: Set<Int64>?
     @State private var isExportingSelection = false
     @FocusState private var isSearchFocused: Bool
+    @State private var quickCopyFailed = false
+    var dismissHistory: (() -> Void)? = nil
     
     var body: some View {
         VStack(spacing: 0) {
@@ -43,29 +45,42 @@ struct PopoverView: View {
             }
             if let exportSelection {
                 selectionBar(count: exportSelection.count)
+            } else if let dismissHistory {
+                Divider()
+                quickActions(close: dismissHistory)
             }
         }
         .frame(width: 400, height: 480)
         .background(Color(NSColor.windowBackgroundColor))
         .onAppear {
-            Task { 
+            if dismissHistory != nil { isSearchFocused = true }
+            Task {
                 await viewModel.loadInitial()
                 await loadAvailableApps()
             }
         }
+        .onChange(of: dismissHistory == nil ? nil : viewModel.quickResult?.id, initial: true) { _, id in
+            // Give Return a visible target before the first arrow-key press.
+            quickCopyFailed = false
+            if dismissHistory != nil, exportSelection == nil, let id, viewModel.selectedItemId != id {
+                viewModel.selectedItemId = id
+            }
+        }
+        // SwiftUI can deliver key presses during a layout pass. Enqueue navigation and
+        // Return on the same serial queue so a fast Down + Return keeps its order.
         .onKeyPress(.upArrow) {
             guard exportSelection == nil else { return .ignored }
-            viewModel.selectPrevious()
+            DispatchQueue.main.async { viewModel.selectPrevious() }
             return .handled
         }
         .onKeyPress(.downArrow) {
             guard exportSelection == nil else { return .ignored }
-            viewModel.selectNext()
+            DispatchQueue.main.async { viewModel.selectNext() }
             return .handled
         }
         .onKeyPress(.return) {
             guard exportSelection == nil else { return .ignored }
-            viewModel.copySelected()
+            DispatchQueue.main.async { copyFromKeyboard() }
             return .handled
         }
         .onKeyPress(.escape) {
@@ -74,14 +89,29 @@ struct PopoverView: View {
                 exportSelection = nil
                 return .handled
             }
+            if let dismissHistory {
+                dismissHistory()
+                return .handled
+            }
             if !viewModel.searchQuery.isEmpty {
                 viewModel.searchQuery = ""
                 return .handled
             }
             return .ignored
         }
+        .onKeyPress(characters: CharacterSet(charactersIn: "fFpP"), phases: .down) { press in
+            guard press.modifiers == .command, exportSelection == nil else { return .ignored }
+            if press.characters.lowercased() == "f" {
+                isSearchFocused = true
+                return .handled
+            }
+            guard press.characters.lowercased() == "p", let item = viewModel.selectedItem else { return .ignored }
+            Task { await viewModel.togglePinned(item) }
+            return .handled
+        }
         .onKeyPress(.delete) {
-            guard exportSelection == nil, !isSearchFocused, let item = viewModel.selectedItem else { return .ignored }
+            guard dismissHistory == nil, exportSelection == nil, !isSearchFocused,
+                  let item = viewModel.selectedItem else { return .ignored }
             Task { await viewModel.deleteItem(item) }
             return .handled
         }
@@ -95,6 +125,42 @@ struct PopoverView: View {
             Button("Cancel", role: .cancel) {}
         } message: {
             Text("This action cannot be undone.")
+        }
+    }
+
+    private func quickActions(close: @escaping () -> Void) -> some View {
+        HStack(spacing: 16) {
+            if quickCopyFailed {
+                Text("Couldn’t copy this clip.")
+            } else if viewModel.quickResult != nil {
+                Label("Choose", systemImage: "arrow.up.arrow.down")
+                    .foregroundStyle(.secondary)
+            }
+            Spacer()
+            if viewModel.quickResult != nil {
+                Button(action: copyFromKeyboard) {
+                    Label("Copy", systemImage: "return")
+                }
+            }
+            Button(action: close) {
+                Label("Close", systemImage: "escape")
+            }
+            .keyboardShortcut(.cancelAction)
+        }
+        .buttonStyle(.plain)
+        .font(.caption)
+        .padding(.horizontal, 14)
+        .padding(.vertical, 9)
+    }
+
+    private func copyFromKeyboard() {
+        guard let dismissHistory else {
+            viewModel.copySelected()
+            return
+        }
+        guard viewModel.quickResult != nil else { return }
+        viewModel.copyQuickResult { copied in
+            if copied { dismissHistory() } else { quickCopyFailed = true }
         }
     }
 
@@ -139,7 +205,7 @@ struct PopoverView: View {
     
     private func loadAvailableApps() async {
         do {
-            availableApps = try await StorageManager.shared.getUniqueApps()
+            availableApps = try await viewModel.availableApps()
         } catch {
             availableApps = []
         }
@@ -168,6 +234,11 @@ struct PopoverView: View {
                     .textFieldStyle(.plain)
                     .font(.system(size: 13))
                     .focused($isSearchFocused)
+                    .onSubmit {
+                        if dismissHistory != nil, exportSelection == nil {
+                            DispatchQueue.main.async { copyFromKeyboard() }
+                        }
+                    }
                     .onChange(of: viewModel.searchQuery) { _, _ in
                         triggerSearch()
                     }
@@ -200,7 +271,7 @@ struct PopoverView: View {
                 }
                 .labelsHidden()
                 .pickerStyle(.segmented)
-                .frame(width: 140)
+                .frame(width: dismissHistory == nil ? 140 : 170)
                 .disabled(exportSelection != nil)
                 
                 // App filter
@@ -234,28 +305,30 @@ struct PopoverView: View {
                 
                 Spacer()
 
-                Button {
-                    isSearchFocused = false
-                    exportSelection = []
-                } label: {
-                    Image(systemName: "checklist")
+                if dismissHistory == nil {
+                    Button {
+                        isSearchFocused = false
+                        exportSelection = []
+                    } label: {
+                        Image(systemName: "checklist")
+                    }
+                    .accessibilityLabel("Select Clips for Export")
+                    .help("Select clips for export")
+                    .buttonStyle(.plain)
+                    .disabled(exportSelection != nil || viewModel.filteredItems.isEmpty || viewModel.isLoading)
+
+                    // Clear button
+                    Button {
+                        showClearConfirmation = true
+                    } label: {
+                        Image(systemName: "trash")
+                            .font(.system(size: 11))
+                    }
+                    .buttonStyle(.plain)
+                    .foregroundColor(.red.opacity(0.8))
+                    .help("Clear History")
+                    .disabled(exportSelection != nil)
                 }
-                .accessibilityLabel("Select Clips for Export")
-                .help("Select clips for export")
-                .buttonStyle(.plain)
-                .disabled(exportSelection != nil || viewModel.filteredItems.isEmpty || viewModel.isLoading)
-                
-                // Clear button
-                Button {
-                    showClearConfirmation = true
-                } label: {
-                    Image(systemName: "trash")
-                        .font(.system(size: 11))
-                }
-                .buttonStyle(.plain)
-                .foregroundColor(.red.opacity(0.8))
-                .help("Clear History")
-                .disabled(exportSelection != nil)
             }
         }
         .padding(.horizontal, 12)
@@ -292,7 +365,7 @@ struct PopoverView: View {
             if viewModel.canLoadOlderClips {
                 loadOlderButton
             }
-            if !viewModel.searchQuery.isEmpty {
+            if dismissHistory == nil, !viewModel.searchQuery.isEmpty {
                 Button("Clear Search") {
                     viewModel.searchQuery = ""
                     isSearchFocused = true
@@ -392,7 +465,19 @@ struct PopoverView: View {
 
     @ViewBuilder
     private func exportableRow(_ item: ClipItem) -> some View {
-        if exportSelection != nil {
+        if dismissHistory != nil {
+            Button {
+                viewModel.selectedItemId = item.id
+                guard viewModel.selectedItem?.id == item.id else { return }
+                copyFromKeyboard()
+            } label: {
+                ClipItemRow(item: item)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .background(RoundedRectangle(cornerRadius: 8).fill(backgroundColor(for: item)))
+            .onHover { hoveredItemId = $0 ? item.id : nil }
+        } else if exportSelection != nil {
             Toggle(isOn: Binding(
                 get: { exportSelection?.contains(item.id) == true },
                 set: { checked in

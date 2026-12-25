@@ -372,6 +372,14 @@ final class ClipboardViewModelTests: XCTestCase {
         XCTAssertEqual(board.string(forType: .string), correction)
         XCTAssertNil(board.data(forType: .tiff))
 
+        let dismissed = await withCheckedContinuation { continuation in
+            model.copyToClipboard(image) { continuation.resume(returning: $0) }
+            model.cancelPendingCopy()
+        }
+        XCTAssertFalse(dismissed)
+        XCTAssertEqual(board.string(forType: .string), correction)
+        XCTAssertNil(board.data(forType: .tiff))
+
         let retried = await withCheckedContinuation { continuation in
             model.copyToClipboard(image) { continuation.resume(returning: $0) }
         }

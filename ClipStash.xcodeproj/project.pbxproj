@@ -8,12 +8,14 @@
 
 /* Begin PBXBuildFile section */
 		020 /* ClipboardViewModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 304; };
+		022 /* HistoryShortcutTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 305; };
 		019 /* ClipboardMonitorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 303; };
 		017 /* ItemDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 114; };
 		018 /* Formatters.swift in Sources */ = {isa = PBXBuildFile; fileRef = 115; };
 		016 /* KeychainHelper.swift in Sources */ = {isa = PBXBuildFile; fileRef = 113; };
 		001 /* ClipStashApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 101; };
 		002 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 102; };
+		021 /* HistoryShortcut.swift in Sources */ = {isa = PBXBuildFile; fileRef = 116; };
 		003 /* ClipItem.swift in Sources */ = {isa = PBXBuildFile; fileRef = 103; };
 		004 /* Settings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 104; };
 		005 /* StorageManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 105; };
@@ -41,9 +43,11 @@
 
 /* Begin PBXFileReference section */
 		304 /* ClipboardViewModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClipboardViewModelTests.swift; sourceTree = "<group>"; };
+		305 /* HistoryShortcutTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HistoryShortcutTests.swift; sourceTree = "<group>"; };
 		303 /* ClipboardMonitorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClipboardMonitorTests.swift; sourceTree = "<group>"; };
 		101 /* ClipStashApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClipStashApp.swift; sourceTree = "<group>"; };
 		102 /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
+		116 /* HistoryShortcut.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HistoryShortcut.swift; sourceTree = "<group>"; };
 		103 /* ClipItem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClipItem.swift; sourceTree = "<group>"; };
 		104 /* Settings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Settings.swift; sourceTree = "<group>"; };
 		105 /* StorageManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StorageManager.swift; sourceTree = "<group>"; };
@@ -109,6 +113,7 @@
 			children = (
 				101,
 				102,
+				116,
 			);
 			path = App;
 			sourceTree = "<group>";
@@ -161,6 +166,7 @@
 				302,
 				303,
 				304,
+				305,
 			);
 			path = ClipStashTests;
 			sourceTree = "<group>";
@@ -275,6 +281,7 @@
 			files = (
 				001,
 				002,
+				021,
 				003,
 				004,
 				005,
@@ -299,6 +306,7 @@
 				015,
 				019,
 				020,
+				022,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
