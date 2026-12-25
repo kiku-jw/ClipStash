@@ -2,34 +2,29 @@
   <img src="assets/icon.png" alt="ClipStash" width="128" height="128">
 </p>
 
-<h1 align="center">ClipStash</h1>
+<h1 align="center">ClipStash Pro</h1>
 
 <p align="center">
-  <strong>🗒️ Lightweight, privacy-first clipboard history manager for macOS</strong>
+  <strong>Search your Mac clipboard history and save selected clips as Markdown.</strong>
 </p>
 
 <p align="center">
-  <a href="https://apps.apple.com/app/clipstash-pro/id6756281955"><img src="https://img.shields.io/badge/App_Store-0D96F6?style=flat&logo=app-store&logoColor=white" alt="App Store"></a>
-  <a href="https://www.producthunt.com/products/clipstash-macos-privacyfirst-clipboard"><img src="https://img.shields.io/badge/Product_Hunt-DA552F?style=flat&logo=producthunt&logoColor=white" alt="Product Hunt"></a>
-  <a href="https://github.com/kiku-jw/ClipStash/actions"><img src="https://github.com/kiku-jw/ClipStash/actions/workflows/ci.yml/badge.svg" alt="Build"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/License-AGPL--3.0-blue.svg" alt="License: AGPL-3.0"></a>
-  <a href="https://www.apple.com/macos/"><img src="https://img.shields.io/badge/macOS-14%2B-brightgreen" alt="macOS 14+"></a>
+  <a href="https://apps.apple.com/app/apple-store/id6756281955?pt=129302835&amp;ct=github-clipstash&amp;mt=8">Get it free on the Mac App Store</a> ·
+  <a href="https://kikuai.dev/clipstash/notes/">Try a sample note</a> ·
+  <a href="#export-files-for-later-use">Export instructions</a>
 </p>
 
 <p align="center">
-  <a href="https://apps.apple.com/app/clipstash-pro/id6756281955">App Store</a> •
-  <a href="https://kiku-jw.github.io/ClipStash/">Website</a> •
-  <a href="#export-files-for-later-use">Export instructions</a> •
-  <a href="https://github.com/kiku-jw/ClipStash/releases">Release history</a>
+  <a href="https://kikuai.dev/apps/clipstash/"><img src="https://kikuai.dev/media/apps/clipstash-screen2.jpg" width="640" alt="Searching for design in the Mac menu bar finds a link copied earlier."></a>
 </p>
 
----
+## Save the quotes you need
 
-## Why ClipStash?
+Copy a few passages while researching an article. Search the history from the menu bar, check the passages you want to keep, then export the selection as a Markdown file. Your other clips stay out of the note.
 
-ClipStash is an open-source macOS clipboard history manager with local search,
-pinned items, app filters, and file export. It has no built-in cloud sync. The
-app sandbox entitlements do not enable network client or server access.
+Open the [browser example](https://kikuai.dev/clipstash/notes/) and select **Try an example**. Move a passage up or uncheck it to see the note change. It only uses text entered on the page. It cannot see your Mac clipboard history. Try it in [Japanese](https://kikuai.dev/clipstash/notes/ja/) or [German](https://kikuai.dev/clipstash/notes/de/).
+
+The Mac app requires macOS 14 or later. History stays on this Mac. The app sandbox has no network client or server entitlement.
 
 ### Key Features
 
@@ -65,11 +60,11 @@ its images or preserve every reference.
 
 ### App Store (Recommended)
 
-[![Download on the App Store](https://developer.apple.com/assets/elements/badges/download-on-the-app-store.svg)](https://apps.apple.com/app/clipstash-pro/id6756281955)
+[![Download on the App Store](https://developer.apple.com/assets/elements/badges/download-on-the-app-store.svg)](https://apps.apple.com/app/apple-store/id6756281955?pt=129302835&ct=github-clipstash&mt=8)
 
 ### Older GitHub Releases
 
-The [v0.1.0 GitHub ZIP](https://github.com/kiku-jw/ClipStash/releases/tag/v0.1.0) is a historical Apple-silicon-only build. It is ad-hoc signed, not a notarized release. If Finder says the app is damaged or incomplete, use the [Mac App Store build](https://apps.apple.com/app/clipstash-pro/id6756281955) instead of following the quarantine-removal instructions bundled with the old ZIP. To run from source, use the Xcode steps below.
+The [v0.1.0 GitHub ZIP](https://github.com/kiku-jw/ClipStash/releases/tag/v0.1.0) is a historical Apple-silicon-only build. It is ad-hoc signed, not a notarized release. If Finder says the app is damaged or incomplete, use the [Mac App Store build](https://apps.apple.com/app/apple-store/id6756281955?pt=129302835&ct=github-clipstash&mt=8) instead of following the quarantine-removal instructions bundled with the old ZIP. To run from source, use the Xcode steps below.
 
 
 ### Build from Source
@@ -106,10 +101,9 @@ open ClipStash.xcodeproj
 
 ### Export Files for Later Use
 
-1. Click **Export...** in popover
-2. Select scope: Last 50/100/200/500, Today, Pinned, or by App
-3. Choose format: Markdown (recommended)
-4. Click **Export Now**
+**For individual clips**, open the menu bar window and narrow the list first. Click the checklist button (Select Clips for Export). Check the entries you want, choose **Export Selected** and pick a destination folder. The app writes Markdown and reveals the export in Finder.
+
+**For a group**, open **Settings → Export**. Choose a scope such as Today, Pinned Only or Selected Apps. Pick **Markdown** or **Plain Text**, review the image options and click **Export Now**.
 
 Large exports auto-split at a target of **~400K words**. This is ClipStash's
 chunking setting; acceptance by another tool depends on that tool's current
@@ -179,6 +173,8 @@ A: `~/Library/Application Support/ClipStash/clipstash.db`
 A: Delete app + `rm -rf ~/Library/Application\ Support/ClipStash`
 
 ## Documentation
+
+[Website](https://kikuai.dev/apps/clipstash/) · [Releases](https://github.com/kiku-jw/ClipStash/releases)
 
 - [Getting Started](https://github.com/kiku-jw/ClipStash/wiki/Getting-Started) — Installation & first steps
 - [Configuration](https://github.com/kiku-jw/ClipStash/wiki/Configuration) — All settings explained
