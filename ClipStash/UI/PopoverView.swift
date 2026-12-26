@@ -225,44 +225,75 @@ struct PopoverView: View {
     
     private var headerView: some View {
         VStack(spacing: 8) {
-            // Search bar
-            HStack(spacing: 6) {
-                Image(systemName: "magnifyingglass")
-                    .font(.system(size: 12))
-                    .foregroundColor(.secondary)
-                
-                TextField("Search clipboard...", text: $viewModel.searchQuery)
-                    .textFieldStyle(.plain)
-                    .font(.system(size: 13))
-                    .focused($isSearchFocused)
-                    .help("Search clipboard history (⌘F)")
-                    .onSubmit {
-                        if dismissHistory != nil, exportSelection == nil {
-                            DispatchQueue.main.async { copyFromKeyboard() }
+            HStack(spacing: 10) {
+                HStack(spacing: 6) {
+                    Image(systemName: "magnifyingglass")
+                        .font(.system(size: 12))
+                        .foregroundColor(.secondary)
+
+                    TextField("Search clipboard...", text: $viewModel.searchQuery)
+                        .textFieldStyle(.plain)
+                        .font(.system(size: 13))
+                        .focused($isSearchFocused)
+                        .help("Search clipboard history (⌘F)")
+                        .onSubmit {
+                            if dismissHistory != nil, exportSelection == nil {
+                                DispatchQueue.main.async { copyFromKeyboard() }
+                            }
                         }
+                        .onChange(of: viewModel.searchQuery) { _, _ in
+                            triggerSearch()
+                        }
+
+                    if !viewModel.searchQuery.isEmpty {
+                        Button {
+                            viewModel.searchQuery = ""
+                        } label: {
+                            Image(systemName: "xmark.circle.fill")
+                                .font(.system(size: 12))
+                                .foregroundColor(.secondary)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Clear search")
                     }
-                    .onChange(of: viewModel.searchQuery) { _, _ in
-                        triggerSearch()
-                    }
-                
-                if !viewModel.searchQuery.isEmpty {
+                }
+                .padding(.horizontal, 10)
+                .padding(.vertical, 7)
+                .background(Color(NSColor.controlBackgroundColor))
+                .cornerRadius(8)
+                .disabled(exportSelection != nil)
+
+                if dismissHistory == nil {
                     Button {
-                        viewModel.searchQuery = ""
+                        isSearchFocused = false
+                        exportSelection = []
                     } label: {
-                        Image(systemName: "xmark.circle.fill")
-                            .font(.system(size: 12))
-                            .foregroundColor(.secondary)
+                        Image(systemName: "checklist")
+                            .frame(width: 22, height: 22)
+                            .contentShape(Rectangle())
+                    }
+                    .accessibilityLabel("Select Clips for Export")
+                    .help("Select clips for export")
+                    .buttonStyle(.plain)
+                    .disabled(exportSelection != nil || viewModel.filteredItems.isEmpty || viewModel.isLoading)
+
+                    // Clear button
+                    Button {
+                        showClearConfirmation = true
+                    } label: {
+                        Image(systemName: "trash")
+                            .font(.system(size: 11))
+                            .frame(width: 22, height: 22)
+                            .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
-                    .accessibilityLabel("Clear search")
+                    .foregroundColor(.red.opacity(0.8))
+                    .accessibilityLabel("Clear History")
+                    .help("Clear History")
+                    .disabled(exportSelection != nil)
                 }
             }
-            .padding(.horizontal, 10)
-            .padding(.vertical, 7)
-            .background(Color(NSColor.controlBackgroundColor))
-            .cornerRadius(8)
-            .disabled(exportSelection != nil)
-            
+
             // Filter row
             HStack(spacing: 8) {
                 // Type filter
@@ -273,9 +304,9 @@ struct PopoverView: View {
                 }
                 .labelsHidden()
                 .pickerStyle(.segmented)
-                .frame(width: 185)
+                .frame(maxWidth: .infinity, alignment: .leading)
                 .disabled(exportSelection != nil)
-                
+
                 // App filter
                 Menu {
                     Button("All Apps") {
@@ -299,39 +330,14 @@ struct PopoverView: View {
                     }
                     .padding(.horizontal, 8)
                     .padding(.vertical, 4)
+                    .frame(maxWidth: 128)
                     .background(viewModel.selectedApp != "all" ? Color.accentColor.opacity(0.15) : Color(NSColor.controlBackgroundColor))
                     .cornerRadius(6)
                 }
                 .buttonStyle(.plain)
+                .frame(width: 128)
+                .help(viewModel.selectedApp == "all" ? String(localized: "All Apps") : appDisplayName(for: viewModel.selectedApp))
                 .disabled(exportSelection != nil)
-                
-                Spacer()
-
-                if dismissHistory == nil {
-                    Button {
-                        isSearchFocused = false
-                        exportSelection = []
-                    } label: {
-                        Image(systemName: "checklist")
-                    }
-                    .accessibilityLabel("Select Clips for Export")
-                    .help("Select clips for export")
-                    .buttonStyle(.plain)
-                    .disabled(exportSelection != nil || viewModel.filteredItems.isEmpty || viewModel.isLoading)
-
-                    // Clear button
-                    Button {
-                        showClearConfirmation = true
-                    } label: {
-                        Image(systemName: "trash")
-                            .font(.system(size: 11))
-                    }
-                    .buttonStyle(.plain)
-                    .foregroundColor(.red.opacity(0.8))
-                    .accessibilityLabel("Clear History")
-                    .help("Clear History")
-                    .disabled(exportSelection != nil)
-                }
             }
         }
         .padding(.horizontal, 12)
