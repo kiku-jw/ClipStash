@@ -26,6 +26,7 @@ struct ClipStashApp: App {
                                 .font(.system(size: 12))
                         }
                         .buttonStyle(.plain)
+                        .accessibilityLabel("Settings")
                         .help("Settings (includes About & Export)")
 
                         Spacer()
@@ -38,6 +39,7 @@ struct ClipStashApp: App {
                                 .foregroundColor(.red)
                         }
                         .buttonStyle(.plain)
+                        .accessibilityLabel("Quit ClipStash")
                         .help("Quit ClipStash")
                     }
                     .padding(.horizontal, 12)
@@ -46,6 +48,7 @@ struct ClipStashApp: App {
             }
         } label: {
             Image(systemName: "list.clipboard")
+                .accessibilityLabel("ClipStash History")
         }
         .menuBarExtraStyle(.window)
         
@@ -76,7 +79,7 @@ class DetailWindowController {
         let hostingView = NSHostingController(rootView: contentView)
         
         let window = NSWindow(contentViewController: hostingView)
-        window.title = "Clipboard Item"
+        window.title = String(localized: "Clipboard Item")
         window.styleMask = [.titled, .closable, .resizable]
         window.setContentSize(NSSize(width: 500, height: 400))
         window.center()

@@ -29,6 +29,7 @@ struct ItemDetailView: View {
                     dismiss()
                 } label: {
                     Image(systemName: "xmark.circle.fill")
+                        .accessibilityLabel("Close")
                         .foregroundColor(.secondary)
                 }
                 .buttonStyle(.plain)
@@ -95,6 +96,7 @@ struct ItemDetailView: View {
                 ScrollView([.horizontal, .vertical]) {
                     Image(nsImage: image)
                         .resizable()
+                        .accessibilityLabel("Image")
                         .aspectRatio(contentMode: .fit)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }

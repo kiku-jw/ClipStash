@@ -58,6 +58,7 @@ struct ExportSheet: View {
                     dismiss()
                 } label: {
                     Image(systemName: "xmark.circle.fill")
+                        .accessibilityLabel("Close")
                         .foregroundColor(.secondary)
                 }
                 .buttonStyle(.plain)
@@ -74,7 +75,7 @@ struct ExportSheet: View {
             }
         }
         .padding()
-        .frame(width: 350)
+        .frame(width: 420)
     }
     
     private var optionsView: some View {
@@ -85,6 +86,7 @@ struct ExportSheet: View {
                     Image(systemName: "exclamationmark.triangle.fill")
                         .foregroundColor(.orange)
                     Text("Export may contain sensitive data")
+                        .fixedSize(horizontal: false, vertical: true)
                         .font(.caption)
                     Spacer()
                     Button("Don't show again") {
@@ -93,6 +95,7 @@ struct ExportSheet: View {
                     }
                     .font(.caption)
                     .buttonStyle(.plain)
+                    .fixedSize()
                 }
                 .padding(8)
                 .background(Color.orange.opacity(0.1))
@@ -105,9 +108,9 @@ struct ExportSheet: View {
                     .font(.caption)
                     .foregroundColor(.secondary)
                 
-                Picker("", selection: $scope) {
+                Picker("Items to export", selection: $scope) {
                     ForEach(ExportScopeOption.allCases, id: \.self) { option in
-                        Text(option.rawValue).tag(option)
+                        Text(LocalizedStringKey(option.rawValue)).tag(option)
                     }
                 }
                 .pickerStyle(.menu)
@@ -120,9 +123,9 @@ struct ExportSheet: View {
                     .font(.caption)
                     .foregroundColor(.secondary)
                 
-                Picker("", selection: $format) {
+                Picker("Format", selection: $format) {
                     ForEach(ExportFormatOption.allCases, id: \.self) { option in
-                        Text(option.rawValue).tag(option)
+                        Text(LocalizedStringKey(option.rawValue)).tag(option)
                     }
                 }
                 .pickerStyle(.segmented)
@@ -165,11 +168,11 @@ struct ExportSheet: View {
                 Text("Export Complete")
                     .font(.headline)
                 
-                Text("\(result.files.count) file(s), \(result.itemCount) items")
+                Text("Files: \(result.files.count) · Items: \(result.itemCount)")
                     .font(.caption)
                     .foregroundColor(.secondary)
                 
-                Text(formatBytes(result.totalBytes))
+                Text(ByteCountFormatter.string(fromByteCount: Int64(result.totalBytes), countStyle: .binary))
                     .font(.caption)
                     .foregroundColor(.secondary)
             }
@@ -225,21 +228,12 @@ struct ExportSheet: View {
                 destinationDir: destinationDir
             )
         } catch {
-            self.error = error.localizedDescription
+            self.error = ExportDestinationPicker.presentationError(error).localizedDescription
         }
         
         isExporting = false
     }
-    
-    private func formatBytes(_ bytes: Int) -> String {
-        if bytes < 1024 {
-            return "\(bytes) bytes"
-        } else if bytes < 1024 * 1024 {
-            return String(format: "%.1f KB", Double(bytes) / 1024)
-        } else {
-            return String(format: "%.1f MB", Double(bytes) / (1024 * 1024))
-        }
-    }
+
 }
 
 #Preview {

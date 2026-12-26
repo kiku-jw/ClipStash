@@ -57,7 +57,7 @@ struct SettingsView: View {
                 }
         }
         .padding()
-        .frame(width: 500, height: 400)
+        .frame(width: 620, height: 460)
     }
     
     // MARK: - General Tab
@@ -89,8 +89,8 @@ struct SettingsView: View {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text("Quick History")
                                 Text(historyShortcut.unavailable
-                                     ? "⌃⌥⌘V is unavailable. Check other shortcuts and try again."
-                                     : "Press ⌃⌥⌘V in any app to search your clipboard.")
+                                     ? String(localized: "⌃⌥⌘V is unavailable. Check other shortcuts and try again.")
+                                     : String(localized: "Press ⌃⌥⌘V in any app to search your clipboard."))
                                     .font(.caption)
                                     .foregroundStyle(.secondary)
                                     .fixedSize(horizontal: false, vertical: true)
@@ -98,8 +98,8 @@ struct SettingsView: View {
                         }
                         .accessibilityLabel("Quick History")
                         .accessibilityHint(historyShortcut.unavailable
-                            ? "Shortcut unavailable. Check other shortcuts and try again."
-                            : "Use Control Option Command V to open clipboard history.")
+                            ? String(localized: "Shortcut unavailable. Check other shortcuts and try again.")
+                            : String(localized: "Use Control Option Command V to open clipboard history."))
                     }
                     .padding(8)
                 }
@@ -193,7 +193,7 @@ struct SettingsView: View {
                         HStack {
                             Text("Maximum Items")
                             Spacer()
-                            Text("\(settings.historyLimit)")
+                            Text(settings.historyLimit, format: .number)
                                 .font(.headline)
                                 .foregroundStyle(Color.accentColor)
                         }
@@ -202,13 +202,15 @@ struct SettingsView: View {
                             get: { Double(settings.historyLimit) },
                             set: { settings.historyLimit = Int($0) }
                         ), in: 100...2000, step: 100)
+                        .accessibilityLabel("Maximum Items")
+                        .accessibilityValue(settings.historyLimit.formatted())
                         
                         HStack {
-                            Text("100")
+                            Text(100, format: .number)
                                 .font(.caption)
                                 .foregroundColor(.secondary)
                             Spacer()
-                            Text("2000")
+                            Text(2000, format: .number)
                                 .font(.caption)
                                 .foregroundColor(.secondary)
                         }
@@ -224,7 +226,7 @@ struct SettingsView: View {
                                     .foregroundStyle(Color.accentColor)
                                 Text("Text")
                                 Spacer()
-                                Text(Formatters.formatBytes(settings.textMaxBytes))
+                                Text(ByteCountFormatter.string(fromByteCount: Int64(settings.textMaxBytes), countStyle: .binary))
                                     .font(.headline)
                                     .foregroundStyle(Color.accentColor)
                             }
@@ -233,6 +235,8 @@ struct SettingsView: View {
                                 get: { Double(settings.textMaxBytes) },
                                 set: { settings.textMaxBytes = Int($0) }
                             ), in: 10_000...1_000_000, step: 10_000)
+                            .accessibilityLabel("Maximum text size")
+                            .accessibilityValue(ByteCountFormatter.string(fromByteCount: Int64(settings.textMaxBytes), countStyle: .binary))
                         }
                         
                         Divider()
@@ -243,7 +247,7 @@ struct SettingsView: View {
                                     .foregroundStyle(.secondary)
                                 Text("Image")
                                 Spacer()
-                                Text(Formatters.formatBytes(settings.imageMaxBytes))
+                                Text(ByteCountFormatter.string(fromByteCount: Int64(settings.imageMaxBytes), countStyle: .binary))
                                     .font(.headline)
                                     .foregroundStyle(.secondary)
                             }
@@ -252,6 +256,8 @@ struct SettingsView: View {
                                 get: { Double(settings.imageMaxBytes) },
                                 set: { settings.imageMaxBytes = Int($0) }
                             ), in: 1_000_000...20_000_000, step: 1_000_000)
+                            .accessibilityLabel("Maximum image size")
+                            .accessibilityValue(ByteCountFormatter.string(fromByteCount: Int64(settings.imageMaxBytes), countStyle: .binary))
                         }
                     }
                     .padding(8)
@@ -300,7 +306,8 @@ struct SettingsView: View {
                             .foregroundColor(.secondary)
                         
                         HStack {
-                            TextField("com.example.app", text: $newBundleId)
+                            TextField(String("com.example.app"), text: $newBundleId)
+                                .accessibilityLabel("App bundle identifier")
                                 .textFieldStyle(.roundedBorder)
                                 .font(.system(.body, design: .monospaced))
                             
@@ -314,6 +321,7 @@ struct SettingsView: View {
                                     .foregroundStyle(Color.accentColor)
                             }
                             .buttonStyle(.plain)
+                            .accessibilityLabel("Add to Ignore List")
                             .disabled(newBundleId.isEmpty)
                             
                             Button {
@@ -323,6 +331,7 @@ struct SettingsView: View {
                                     .foregroundStyle(Color.accentColor)
                             }
                             .buttonStyle(.plain)
+                            .accessibilityLabel("Choose app from Finder")
                             .help("Choose app from Finder")
                         }
                         
@@ -335,7 +344,7 @@ struct SettingsView: View {
                                                 Text(appName)
                                                     .font(.caption)
                                                     .foregroundColor(.primary)
-                                                Text("(\(bundleId))")
+                                                Text(verbatim: "(\(bundleId))")
                                                     .font(.system(.caption2, design: .monospaced))
                                                     .foregroundColor(.secondary)
                                             } else {
@@ -347,6 +356,7 @@ struct SettingsView: View {
                                                 settings.removeIgnoredBundleId(bundleId)
                                             } label: {
                                                 Image(systemName: "xmark.circle")
+                                                    .accessibilityLabel("Remove \(bundleId) from Ignore List")
                                                     .foregroundColor(.red.opacity(0.7))
                                             }
                                             .buttonStyle(.plain)
@@ -375,8 +385,8 @@ struct SettingsView: View {
         panel.canChooseFiles = true
         panel.allowedContentTypes = [.application]
         panel.directoryURL = URL(fileURLWithPath: "/Applications")
-        panel.message = "Select an application to ignore"
-        panel.prompt = "Add to Ignore List"
+        panel.message = String(localized: "Select an application to ignore")
+        panel.prompt = String(localized: "Add to Ignore List")
         
         if panel.runModal() == .OK, let url = panel.url {
             if let bundle = Bundle(url: url), let bundleId = bundle.bundleIdentifier {
@@ -456,10 +466,10 @@ struct SettingsView: View {
                         .font(.system(size: 36))
                         .foregroundColor(.green)
                     
-                    Text("Exported \(result.itemCount) items")
+                    Text("Items exported: \(result.itemCount)")
                         .font(.headline)
                     
-                    Text("\(result.files.count) file(s) • Ready for NotebookLM")
+                    Text("Files: \(result.files.count) · Ready for NotebookLM")
                         .font(.caption)
                         .foregroundColor(.secondary)
                     
@@ -490,6 +500,8 @@ struct SettingsView: View {
                     }
                     
                     Text("Drag exported .md files into a NotebookLM notebook")
+                        .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
                         .font(.caption2)
                         .foregroundColor(.secondary)
                 }
@@ -500,13 +512,14 @@ struct SettingsView: View {
                     HStack {
                         Text("What to export")
                         Spacer()
-                        Picker("", selection: $exportScope) {
+                        Picker("What to export", selection: $exportScope) {
                             ForEach(ExportScopeOption.allCases, id: \.self) { opt in
-                                Text(opt.rawValue).tag(opt)
+                                Text(LocalizedStringKey(opt.rawValue)).tag(opt)
                             }
                         }
+                        .labelsHidden()
                         .pickerStyle(.menu)
-                        .frame(width: 130)
+                        .frame(width: 200)
                     }
                     
                     // App checkboxes when "Selected Apps" chosen
@@ -551,13 +564,14 @@ struct SettingsView: View {
                     HStack {
                         Text("Format")
                         Spacer()
-                        Picker("", selection: $exportFormat) {
+                        Picker("Format", selection: $exportFormat) {
                             ForEach(ExportFormatOption.allCases, id: \.self) { opt in
-                                Text(opt.rawValue).tag(opt)
+                                Text(LocalizedStringKey(opt.rawValue)).tag(opt)
                             }
                         }
+                        .labelsHidden()
                         .pickerStyle(.segmented)
-                        .frame(width: 160)
+                        .frame(width: 205)
                     }
                     
                     // Options
@@ -586,10 +600,12 @@ struct SettingsView: View {
                     
                     // Info about NotebookLM
                     Text("Auto-splits at ~400K words (NotebookLM limit: 500K)")
+                        .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
                         .font(.caption2)
                         .foregroundColor(.secondary)
                 }
-                .frame(maxWidth: 280)
+                .frame(maxWidth: 370)
             }
             
             Spacer()
@@ -634,7 +650,7 @@ struct SettingsView: View {
                 destinationDir: destinationDir
             )
         } catch {
-            exportError = error.localizedDescription
+            exportError = ExportDestinationPicker.presentationError(error).localizedDescription
         }
         
         isExporting = false
@@ -648,10 +664,10 @@ struct SettingsView: View {
                 GroupBox(label: Label("Status", systemImage: "heart.text.square")) {
                     VStack(spacing: 8) {
                         if let diag = diagnostics {
-                            StatusRow(icon: "doc.on.doc", label: "Total Items", value: "\(diag.itemCount)")
-                            StatusRow(icon: "pin", label: "Pinned", value: "\(diag.pinnedCount)")
-                            StatusRow(icon: "externaldrive", label: "Database", value: Formatters.formatBytes(Int(diag.dbSize)))
-                            StatusRow(icon: "photo.stack", label: "Images", value: Formatters.formatBytes(Int(diag.imagesSize)))
+                            StatusRow(icon: "doc.on.doc", label: "Total Items", value: diag.itemCount.formatted())
+                            StatusRow(icon: "pin", label: "Pinned", value: diag.pinnedCount.formatted())
+                            StatusRow(icon: "externaldrive", label: "Database", value: ByteCountFormatter.string(fromByteCount: Int64(diag.dbSize), countStyle: .binary))
+                            StatusRow(icon: "photo.stack", label: "Images", value: ByteCountFormatter.string(fromByteCount: Int64(diag.imagesSize), countStyle: .binary))
                         } else {
                             ProgressView()
                                 .frame(maxWidth: .infinity, alignment: .center)
@@ -739,14 +755,32 @@ struct SettingsView: View {
 
 @MainActor
 enum ExportDestinationPicker {
+    static func presentationError(_ error: Error) -> NSError {
+        guard let failure = error as? ExportError else { return error as NSError }
+        let description: String
+        switch failure {
+        case .noItemsToExport:
+            description = String(localized: "No items to export")
+        case .selectionChanged:
+            description = String(localized: "Some selected clips are no longer in history. Select the clips again.")
+        case .writeError:
+            description = String(localized: "Could not finish writing the export. Check the destination folder and the selected images.")
+        }
+        let original = error as NSError
+        return NSError(domain: original.domain, code: original.code, userInfo: [
+            NSLocalizedDescriptionKey: description,
+            NSUnderlyingErrorKey: original
+        ])
+    }
+
     static func chooseDirectory() -> URL? {
         let panel = NSOpenPanel()
         panel.canChooseFiles = false
         panel.canChooseDirectories = true
         panel.allowsMultipleSelection = false
         panel.directoryURL = FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask).first
-        panel.message = "Choose where ClipStash will save the export files."
-        panel.prompt = "Choose Export Folder"
+        panel.message = String(localized: "Choose where ClipStash will save the export files.")
+        panel.prompt = String(localized: "Choose Export Folder")
 
         guard panel.runModal() == .OK else {
             return nil
@@ -769,7 +803,7 @@ enum ExportDestinationPicker {
 
 struct StatusRow: View {
     let icon: String
-    let label: String
+    let label: LocalizedStringKey
     let value: String
     var valueColor: Color = .primary
     

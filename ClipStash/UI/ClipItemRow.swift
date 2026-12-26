@@ -19,17 +19,19 @@ struct ClipItemRow: View {
                 HStack(spacing: 4) {
                     if item.pinned {
                         Image(systemName: "pin.fill")
+                            .accessibilityLabel("Pinned")
                             .font(.caption2)
                             .foregroundColor(.orange)
                     }
                     
                     if item.protected {
                         Image(systemName: "lock.fill")
+                            .accessibilityLabel("Protected")
                             .font(.caption2)
                             .foregroundColor(.green)
                     }
                     
-                    Text(item.preview)
+                    Text(item.type == .image ? String(localized: "Image") : item.preview)
                         .lineLimit(2)
                         .font(.system(size: 12))
                         .foregroundColor(.primary)
@@ -63,7 +65,7 @@ struct ClipItemRow: View {
                         .font(.caption2)
                         .foregroundColor(.secondary.opacity(0.5))
                     
-                    Text(Formatters.formatBytes(item.byteSize))
+                    Text(ByteCountFormatter.string(fromByteCount: Int64(item.byteSize), countStyle: .binary))
                         .font(.caption2)
                         .foregroundColor(.secondary)
                 }

@@ -110,7 +110,7 @@ final class HistoryPanel: NSPanel {
     init() {
         super.init(contentRect: NSRect(x: 0, y: 0, width: 400, height: 480),
                    styleMask: [.nonactivatingPanel, .borderless], backing: .buffered, defer: true)
-        title = "ClipStash History"
+        title = String(localized: "ClipStash History")
         isFloatingPanel = true
         isOpaque = false
         backgroundColor = .clear

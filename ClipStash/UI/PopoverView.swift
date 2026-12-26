@@ -168,6 +168,7 @@ struct PopoverView: View {
         VStack(alignment: .leading, spacing: 6) {
             Divider()
             Text("The export may contain sensitive data.")
+                .fixedSize(horizontal: false, vertical: true)
                 .font(.caption)
                 .foregroundStyle(.secondary)
             HStack {
@@ -198,7 +199,7 @@ struct PopoverView: View {
                     NSWorkspace.shared.activateFileViewerSelecting([firstFile])
                 }
             } catch {
-                NSApp.presentError(error)
+                NSApp.presentError(ExportDestinationPicker.presentationError(error))
             }
         }
     }
@@ -234,6 +235,7 @@ struct PopoverView: View {
                     .textFieldStyle(.plain)
                     .font(.system(size: 13))
                     .focused($isSearchFocused)
+                    .help("Search clipboard history (⌘F)")
                     .onSubmit {
                         if dismissHistory != nil, exportSelection == nil {
                             DispatchQueue.main.async { copyFromKeyboard() }
@@ -266,12 +268,12 @@ struct PopoverView: View {
                 // Type filter
                 Picker("Clip type", selection: $viewModel.selectedFilter) {
                     ForEach(ClipFilter.allCases, id: \.self) { filter in
-                        Text(filter.rawValue).tag(filter)
+                        Text(LocalizedStringKey(filter.rawValue)).tag(filter)
                     }
                 }
                 .labelsHidden()
                 .pickerStyle(.segmented)
-                .frame(width: dismissHistory == nil ? 140 : 170)
+                .frame(width: 185)
                 .disabled(exportSelection != nil)
                 
                 // App filter
@@ -291,7 +293,7 @@ struct PopoverView: View {
                     HStack(spacing: 4) {
                         Image(systemName: "app.badge")
                             .font(.system(size: 10))
-                        Text(viewModel.selectedApp == "all" ? "Apps" : appDisplayName(for: viewModel.selectedApp))
+                        Text(viewModel.selectedApp == "all" ? String(localized: "Apps") : appDisplayName(for: viewModel.selectedApp))
                             .font(.system(size: 11))
                             .lineLimit(1)
                     }
@@ -326,6 +328,7 @@ struct PopoverView: View {
                     }
                     .buttonStyle(.plain)
                     .foregroundColor(.red.opacity(0.8))
+                    .accessibilityLabel("Clear History")
                     .help("Clear History")
                     .disabled(exportSelection != nil)
                 }
@@ -354,10 +357,13 @@ struct PopoverView: View {
 
             VStack(spacing: 4) {
                 Text(emptyStateTitle)
+                    .multilineTextAlignment(.center)
                     .font(.headline)
                     .foregroundColor(.primary)
                 
                 Text(emptyStateSubtitle)
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal, 16)
                     .font(.caption)
                     .foregroundColor(.secondary)
             }
@@ -384,12 +390,12 @@ struct PopoverView: View {
     }
     
     private var loadOlderButton: some View {
-        Button(viewModel.historyLoadFailed ? "Retry" : "Load Older Clips") {
+        Button(viewModel.historyLoadFailed ? String(localized: "Retry") : String(localized: "Load Older Clips")) {
             Task { await viewModel.loadMore() }
         }
     }
 
-    private var emptyStateTitle: String {
+    private var emptyStateTitle: LocalizedStringKey {
         if viewModel.historyLoadFailed { return "Couldn’t load clipboard history" }
         if viewModel.canLoadOlderClips { return "More clips available" }
         if !viewModel.searchQuery.isEmpty {
@@ -405,7 +411,7 @@ struct PopoverView: View {
         }
     }
     
-    private var emptyStateSubtitle: String {
+    private var emptyStateSubtitle: LocalizedStringKey {
         if viewModel.historyLoadFailed { return "Try loading your clips again" }
         if viewModel.canLoadOlderClips {
             return viewModel.items.isEmpty ? "Load older clips to continue" : "Check older clips or adjust the filters"
@@ -517,8 +523,9 @@ struct PopoverView: View {
                     Button {
                         Task { await viewModel.togglePinned(item) }
                     } label: {
-                        Label(item.pinned ? "Unpin" : "Pin",
+                        Label(item.pinned ? String(localized: "Unpin") : String(localized: "Pin"),
                               systemImage: item.pinned ? "pin.slash" : "pin")
+                            .help("Pin or unpin the selected clip (⌘P)")
                     }
 
                     if let app = item.sourceBundleId {

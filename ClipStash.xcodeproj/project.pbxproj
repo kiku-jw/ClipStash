@@ -29,6 +29,7 @@
 		013 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 201; };
 		014 /* StorageManagerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 301; };
 		015 /* ExportServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 302; };
+		014A /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 202; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -66,6 +67,7 @@
 		302 /* ExportServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExportServiceTests.swift; sourceTree = "<group>"; };
 		600 /* ClipStash.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = ClipStash.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		601 /* ClipStashTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = ClipStashTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		202 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -146,6 +148,7 @@
 			isa = PBXGroup;
 			children = (
 				201,
+				202,
 			);
 			path = Resources;
 			sourceTree = "<group>";
@@ -243,6 +246,14 @@
 			hasScannedForEncodings = 0;
 			knownRegions = (
 				en,
+				ja,
+				uk,
+				ru,
+				de,
+				es,
+				fr,
+				"pt-BR",
+				ko,
 				Base,
 			);
 			mainGroup = 800;
@@ -262,6 +273,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				013,
+				014A,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

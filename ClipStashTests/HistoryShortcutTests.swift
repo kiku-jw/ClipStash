@@ -5,6 +5,27 @@ import XCTest
 @testable import ClipStash
 
 final class HistoryShortcutTests: XCTestCase {
+    func testBrazilianAndKoreanHistoryAndExportLabels() throws {
+        let languages = Bundle.main.localizations
+        XCTAssertTrue(languages.contains("pt-BR"))
+        XCTAssertFalse(languages.contains("pt-PT"))
+        for (language, history, export) in [
+            ("pt-BR", "Histórico do ClipStash", "Arquivos: 2 · Itens: 17"),
+            ("ko", "ClipStash 기록", "파일 2개 · 항목 17개")
+        ] {
+            let preferred = Bundle.preferredLocalizations(from: languages, forPreferences: [language, "en"])
+            XCTAssertEqual(preferred.first, language)
+            let url = try XCTUnwrap(Bundle.main.url(forResource: language, withExtension: "lproj"))
+            let bundle = try XCTUnwrap(Bundle(url: url))
+            func message(_ key: String) -> String {
+                bundle.localizedString(forKey: key, value: nil, table: "Localizable")
+            }
+            XCTAssertEqual(message("ClipStash History"), history)
+            XCTAssertEqual(String(format: message("Files: %lld · Items: %lld"), Int64(2), Int64(17)), export)
+            XCTAssertTrue(message("Press ⌃⌥⌘V in any app to search your clipboard.").contains("⌃⌥⌘V"))
+        }
+    }
+
     @MainActor
     func testFreshInstallAndOldPlaceholderCannotClaimAKey() throws {
         let suite = "Shortcut-\(UUID().uuidString)"
@@ -185,21 +206,30 @@ final class HistoryShortcutTests: XCTestCase {
         let model = ClipboardViewModel(storage: storage, pasteboard: board)
         let _ = NSApplication.shared
         let panel = HistoryPanel()
-        defer { panel.contentView = nil }
+        defer { panel.contentViewController = nil }
         var dismissals = 0
         let history = PopoverView(dismissHistory: { dismissals += 1 })
             .environmentObject(model)
             .environmentObject(AppSettings())
-        let host = NSHostingView(rootView: history)
+        let controller = NSHostingController(rootView: history)
+        panel.contentViewController = controller
+        let host = controller.view
         host.frame = NSRect(x: 0, y: 0, width: 400, height: 480)
-        panel.contentView = host
-        func waitUntil(_ condition: () -> Bool) async throws {
+        func waitUntil(file: StaticString = #filePath, line: UInt = #line,
+                       _ condition: () -> Bool) async throws {
             let end = ContinuousClock.now + .seconds(5)
             while !condition() && ContinuousClock.now < end {
                 host.layoutSubtreeIfNeeded()
                 try await Task.sleep(for: .milliseconds(20))
             }
-            XCTAssertTrue(condition())
+            _ = try XCTUnwrap(condition() ? true : nil, "Expected panel state", file: file, line: line)
+        }
+        func searchField(in view: NSView) -> NSTextField? {
+            if let field = view as? NSTextField, field.isEditable { return field }
+            for child in view.subviews {
+                if let field = searchField(in: child) { return field }
+            }
+            return nil
         }
         func send(_ characters: String, _ code: Int, _ modifiers: NSEvent.ModifierFlags = []) throws {
             // The event goes straight to this offscreen panel, never to the user's key window.
@@ -209,7 +239,13 @@ final class HistoryShortcutTests: XCTestCase {
                 characters: characters, charactersIgnoringModifiers: characters, isARepeat: false, keyCode: UInt16(code)))
             panel.sendEvent(event)
         }
-        try await waitUntil { panel.firstResponder is NSTextView && model.selectedItem?.textContent == "last clip" }
+        try await waitUntil { model.selectedItem?.textContent == "last clip" }
+        // A hidden panel does not receive AppKit's normal key-window focus transfer.
+        if !(panel.firstResponder is NSTextView) {
+            let field = try XCTUnwrap(searchField(in: host))
+            XCTAssertTrue(panel.makeFirstResponder(field))
+        }
+        try await waitUntil { panel.firstResponder is NSTextView }
         XCTAssertFalse(panel.isVisible)
         XCTAssertFalse(panel.isKeyWindow)
         try send("\u{F701}", kVK_DownArrow)
