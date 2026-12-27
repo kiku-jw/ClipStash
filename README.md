@@ -66,6 +66,12 @@ its images or preserve every reference.
 
 [![Download on the App Store](https://developer.apple.com/assets/elements/badges/download-on-the-app-store.svg)](https://apps.apple.com/app/apple-store/id6756281955?pt=129302835&ct=github-clipstash&mt=8)
 
+### Current source
+
+The [Mac App Store](https://apps.apple.com/app/id6756281955) currently offers **ClipStash Pro 1.0.2**. Check the clips you want to keep and export them to a folder you choose. Search accepts quotation marks.
+
+[Download the Mac source ZIP](https://github.com/kiku-jw/ClipStash/archive/refs/tags/source-2026.12.27.zip) to build the current code in Xcode. The December 27 source snapshot also includes Quick History and additional interface languages. The mobile app is a separate project.
+
 ### Older GitHub Releases
 
 The [v0.1.0 GitHub ZIP](https://github.com/kiku-jw/ClipStash/releases/tag/v0.1.0) is a historical Apple-silicon-only build. It is ad-hoc signed, not a notarized release. If Finder says the app is damaged or incomplete, use the [Mac App Store build](https://apps.apple.com/app/apple-store/id6756281955?pt=129302835&ct=github-clipstash&mt=8) instead of following the quarantine-removal instructions bundled with the old ZIP. To run from source, use the Xcode steps below.

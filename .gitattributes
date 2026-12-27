@@ -1,0 +1,3 @@
+# Keep project logs and store preparation files out of source downloads.
+/.jules export-ignore
+/AppStore export-ignore
