@@ -254,6 +254,14 @@
 				fr,
 				"pt-BR",
 				ko,
+				it,
+				nl,
+				pl,
+				cs,
+				sv,
+				tr,
+				"zh-Hans",
+				"zh-Hant",
 				Base,
 			);
 			mainGroup = 800;
